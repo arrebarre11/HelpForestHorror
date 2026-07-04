@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <title>TYSTNADENS SKOG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; overflow: hidden; height: 100vh; cursor: none; font-family: 'Courier New', monospace; }
+        canvas { display: block; }
+        #menu { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 100; background: rgba(0,0,0,0.9); padding: 40px; border: 1px solid #1a3a1a; min-width: 350px; }
+        #menu h1 { color: #2a5a2a; font-size: 36px; letter-spacing: 6px; text-shadow: 0 0 20px #0a2a0a; margin: 5px 0; }
+        #menu p { color: #6a8a6a; font-size: 11px; line-height: 1.6; margin: 15px 0; }
+        #menu button { display: block; width: 100%; padding: 12px; margin: 8px 0; font-family: 'Courier New', monospace; background: transparent; color: #2a5a2a; border: 1px solid #2a5a2a; cursor: pointer; font-size: 14px; letter-spacing: 2px; transition: all 0.3s; }
+        #menu button:hover { background: rgba(20,60,20,0.3); color: #4a8a4a; box-shadow: 0 0 10px rgba(20,60,20,0.3); }
+        #menu input { display: block; width: 100%; padding: 10px; margin: 8px 0; background: rgba(0,20,0,0.5); color: #4a8a4a; border: 1px solid #2a4a2a; font-family: 'Courier New', monospace; text-align: center; font-size: 14px; letter-spacing: 3px; }
+        #ui { position: fixed; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 50; display: none; }
+        #vignette { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 49; display: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.9) 100%); }
+        #health-bar-outer { position: absolute; bottom: 30px; left: 20px; width: 180px; height: 4px; background: rgba(30,60,30,0.4); border: 1px solid #2a4a2a; }
+        #health-fill { width: 100%; height: 100%; background: #3a6a3a; transition: width 0.3s; }
+        #stamina-bar-outer { position: absolute; bottom: 22px; left: 20px; width: 180px; height: 3px; background: rgba(60,60,40,0.4); border: 1px solid #4a4a2a; }
+        #stamina-fill { width: 100%; height: 100%; background: #8a8a5a; transition: width 0.3s; }
+        #noise-container { position: absolute; top: 15px; right: 15px; width: 130px; text-align: right; }
+        #noise-text { color: #5a7a5a; font-size: 10px; letter-spacing: 2px; }
+        #noise-bar-outer { width: 100%; height: 3px; background: rgba(30,60,30,0.3); border: 1px solid #2a4a2a; margin: 3px 0; }
+        #noise-fill { width: 0%; height: 100%; background: #4a8a4a; transition: width 0.1s; }
+        #noise-warn { color: #4a6a4a; font-size: 9px; }
+        #objective { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); color: #4a7a4a; font-size: 12px; letter-spacing: 2px; text-shadow: 0 0 8px rgba(0,20,0,0.5); white-space: nowrap; }
+        #message-box { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); color: #7a9a7a; font-size: 11px; letter-spacing: 1px; text-align: center; opacity: 0; max-width: 400px; transition: opacity 0.5s; }
+        #crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 3px; height: 3px; background: rgba(40,80,40,0.6); border-radius: 50%; }
+        #room-code-display { position: absolute; top: 45px; left: 50%; transform: translateX(-50%); color: #4a8a4a; font-size: 18px; letter-spacing: 5px; display: none; background: rgba(0,0,0,0.7); padding: 5px 15px; border: 1px solid #2a4a2a; }
+        #players-list { position: absolute; top: 80px; left: 20px; color: #4a7a4a; font-size: 10px; letter-spacing: 1px; }
+        #death-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,10,0,0.95); z-index: 200; justify-content: center; align-items: center; flex-direction: column; }
+        #death-screen h2 { color: #2a5a2a; font-size: 30px; letter-spacing: 6px; }
+        #death-screen p { color: #5a7a5a; font-size: 11px; margin: 10px 0 20px; }
+        #death-screen button { padding: 8px 20px; font-family: 'Courier New', monospace; background: transparent; color: #2a5a2a; border: 1px solid #2a5a2a; cursor: pointer; font-size: 13px; }
+        #win-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,10,0,0.9); z-index: 200; justify-content: center; align-items: center; flex-direction: column; }
+        #win-screen h2 { color: #4a8a4a; font-size: 28px; letter-spacing: 5px; }
+        #win-screen p { color: #7a9a7a; font-size: 12px; margin: 10px 0 20px; text-align: center; line-height: 1.6; }
+        #win-screen button { padding: 8px 20px; font-family: 'Courier New', monospace; background: transparent; color: #4a8a4a; border: 1px solid #4a8a4a; cursor: pointer; font-size: 13px; }
+        #controls-hint { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); color: rgba(74,122,74,0.5); font-size: 9px; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+<div id="menu">
+    <h1>T Y S T N A D E N S</h1>
+    <h1>S K O G</h1>
+    <p>Din dotter är försvunnen i skogen.<br>Skogen är inte tom. De jagar med ljud.<br><b>Var tyst. Smyg. Överlev.</b></p>
+    <button onclick="hostGame()">🎮 HOSTA SPEL</button>
+    <div id="joinSection">
+        <button onclick="showJoinInput()">🔗 ANSLUT TILL SPEL</button>
+    </div>
+    <input type="text" id="roomCodeInput" placeholder="SKRIV RUMSKOD HÄR" maxlength="6" style="display:none;">
+    <button onclick="joinGame()" id="joinConfirmBtn" style="display:none;">✅ BEKRÄFTA ANSLUT</button>
+    <button onclick="startSolo()">👤 SPELA ENSAM</button>
+    <button onclick="alert('WASD = Rör dig\nSHIFT = Spring (låter mycket!)\nCTRL = Smyg (tyst)\nF = Ficklampa\nE = Interagera\nV = Viskning\nT = Chatt (multiplayer)\n\n💡 Tips: Håll CTRL för att smyga!')">⌨ KONTROLLER</button>
+</div>
+
+<div id="ui">
+    <div id="vignette"></div>
+    <div id="room-code-display"></div>
+    <div id="objective">MÅL: HITTA 5 LEDTRÅDAR</div>
+    <div id="players-list"></div>
+    <div id="noise-container">
+        <div id="noise-text">LJUDNIVÅ</div>
+        <div id="noise-bar-outer"><div id="noise-fill"></div></div>
+        <div id="noise-warn">Tyst...</div>
+    </div>
+    <div id="message-box"></div>
+    <div id="crosshair"></div>
+    <div id="health-bar-outer"><div id="health-fill"></div></div>
+    <div id="stamina-bar-outer"><div id="stamina-fill"></div></div>
+    <div id="controls-hint">CTRL = Smyg | SHIFT = Spring | F = Ficklampa | E = Interagera</div>
+</div>
+
+<div id="death-screen">
+    <h2>DE HITTADE DIG</h2>
+    <p>Du lät för mycket...</p>
+    <button onclick="respawn()">▶ FÖRSÖK IGEN</button>
+</div>
+
+<div id="win-screen">
+    <h2>DU HITTADE HENNE</h2>
+    <p>Du smög genom skogen.<br>Hon väntade vid eken.<br><br><i>"Pappa... jag visste att du skulle komma."</i></p>
+    <button onclick="location.reload()">▶ SPELA IGEN</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.4.7/dist/peerjs.min.js"></script>
+
+<script>
+// ==================== TYSTNADENS SKOG - ALL-IN-ONE ====================
+console.log('🌲 TYSTNADENS SKOG laddar...');
+console.log('👁️ Var tyst... de lyssnar...');
+
+// ==================== MULTIPLAYER ====================
+let peer;
+let connections = {};
+let myPlayerId;
+let roomCode;
+let isHost = false;
+let isMultiplayer = false;
+
+// ==================== SPELVARIABLER ====================
+let scene, camera, renderer, player, clock;
+let keys = {};
+let gameRunning = false;
+let health = 200;
+let stamina = 100;
+let isDead = false;
+let flashlightOn = false;
+let otherPlayers = {};
+let noiseLevel = 0;
+let daughterFound = false;
+let daughterRescued = false;
+let cluesFound = 0;
+let entities = [];
+let daughterEntity = null;
+let spawnTimer = 0;
+
+// ==================== MENYFUNKTIONER ====================
+function showJoinInput() {
+    document.getElementById('roomCodeInput').style.display = 'block';
+    document.getElementById('joinConfirmBtn').style.display = 'block';
+    document.getElementById('roomCodeInput').focus();
+}
+
+function hostGame() {
+    isMultiplayer = true;
+    isHost = true;
+    roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    
+    peer = new Peer(roomCode + '-host');
+    
+    peer.on('open', (id) => {
+        console.log('🎮 Host! Rumskod:', roomCode);
+        document.getElementById('room-code-display').textContent = 'RUMSKOD: ' + roomCode;
+        document.getElementById('room-code-display').style.display = 'block';
+        myPlayerId = 'host';
+        
+        peer.on('connection', (conn) => {
+            console.log('👤 Spelare anslöt:', conn.peer);
+            connections[conn.peer] = conn;
+            
+            conn.on('data', (data) => handleMultiplayerData(data, conn.peer));
+            conn.on('open', () => broadcastGameState());
+        });
+        
+        startGame();
+    });
+    
+    peer.on('error', (err) => {
+        console.error('PeerJS error:', err);
+        alert('Kunde inte skapa spel. Försök igen.');
+    });
+}
+
+function joinGame() {
+    const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+    if (!code) return alert('Skriv in en rumskod först!');
+    
+    isMultiplayer = true;
+    isHost = false;
+    roomCode = code;
+    
+    peer = new Peer(code + '-player-' + Math.random().toString(36).substr(2, 4));
+    
+    peer.on('open', (id) => {
+        console.log('🔗 Ansluter till:', code);
+        myPlayerId = id;
+        
+        const conn = peer.connect(code + '-host');
+        
+        conn.on('open', () => {
+            console.log('✅ Ansluten!');
+            connections['host'] = conn;
+            conn.on('data', (data) => handleMultiplayerData(data, 'host'));
+            startGame();
+        });
+        
+        conn.on('error', () => {
+            alert('Kunde inte ansluta! Kontrollera rumskoden och att hosten har startat.');
+        });
+    });
+}
+
+function startSolo() {
+    isMultiplayer = false;
+    isHost = true;
+    myPlayerId = 'solo';
+    startGame();
+}
+
+// ==================== MULTIPLAYER DATA ====================
+function broadcastGameState() {
+    if (!isMultiplayer || !isHost) return;
+    const data = {
+        type: 'gameState',
+        cluesFound: cluesFound,
+        daughterFound: daughterFound,
+        daughterRescued: daughterRescued,
+        entities: entities.map(e => ({ x: e.position.x, z: e.position.z, alerted: e.userData.alerted }))
+    };
+    for (let connId in connections) {
+        if (connections[connId].open) connections[connId].send(data);
+    }
+}
+
+function broadcastMyPosition() {
+    if (!isMultiplayer || !player) return;
+    const data = {
+        type: 'playerPosition',
+        id: myPlayerId,
+        x: player.position.x, y: player.position.y, z: player.position.z,
+        rotationY: player.rotation.y,
+        health: health,
+        flashlightOn: flashlightOn
+    };
+    if (isHost) {
+        for (let connId in connections) {
+            if (connections[connId].open) connections[connId].send(data);
+        }
+    } else {
+        if (connections['host'] && connections['host'].open) connections['host'].send(data);
+    }
+}
+
+function handleMultiplayerData(data, fromId) {
+    if (!data || !data.type) return;
+    
+    switch(data.type) {
+        case 'playerPosition':
+            updateOtherPlayer(data);
+            break;
+        case 'gameState':
+            if (!isHost) {
+                cluesFound = data.cluesFound;
+                daughterFound = data.daughterFound;
+                daughterRescued = data.daughterRescued;
+                if (data.entities) updateEntitiesFromHost(data.entities);
+            }
+            break;
+        case 'clueCollected':
+            cluesFound = data.cluesFound;
+            if (cluesFound >= 5 && !daughterFound && daughterEntity) {
+                daughterEntity.visible = true;
+                daughterFound = true;
+                showMessage('Någon hittade sista ledtråden! Flickan är där borta!');
+            }
+            break;
+        case 'daughterRescued':
+            daughterRescued = true;
+            if (daughterEntity) scene.remove(daughterEntity);
+            for (let e of entities) scene.remove(e);
+            entities = [];
+            showMessage('NI RÄDDADE HENNE! Gå tillbaka till starten!');
+            break;
+        case 'chatMessage':
+            showMessage('[' + data.sender + ']: ' + data.message);
+            break;
+        case 'playerDied':
+            if (otherPlayers[data.id]) {
+                scene.remove(otherPlayers[data.id].mesh);
+                delete otherPlayers[data.id];
+            }
+            break;
+        case 'playerRespawned':
+            // Hantera återupplivning
+            break;
+    }
+}
+
+function updateOtherPlayer(data) {
+    if (data.id === myPlayerId) return;
+    
+    if (!otherPlayers[data.id]) {
+        const mesh = createOtherPlayerMesh();
+        mesh.position.set(data.x, data.y, data.z);
+        scene.add(mesh);
+        otherPlayers[data.id] = { mesh: mesh, health: data.health };
+    }
+    
+    if (otherPlayers[data.id]) {
+        otherPlayers[data.id].mesh.position.set(data.x, data.y, data.z);
+        otherPlayers[data.id].mesh.rotation.y = data.rotationY;
+        otherPlayers[data.id].health = data.health;
+    }
+}
+
+function createOtherPlayerMesh() {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.25, 0.8, 6),
+        new THREE.MeshStandardMaterial({ color: 0x446644 })
+    );
+    body.position.y = 0.4;
+    group.add(body);
+    
+    const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15),
+        new THREE.MeshStandardMaterial({ color: 0xffccaa })
+    );
+    head.position.y = 1.0;
+    group.add(head);
+    
+    return group;
+}
+
+function updateEntitiesFromHost(entityData) {
+    if (!entityData) return;
+    for (let i = 0; i < Math.min(entityData.length, entities.length); i++) {
+        entities[i].position.x = entityData[i].x;
+        entities[i].position.z = entityData[i].z;
+        entities[i].userData.alerted = entityData[i].alerted;
+    }
+}
+
+// ==================== SPELSTART ====================
+function startGame() {
+    console.log('Startar spel...');
+    
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('ui').style.display = 'block';
+    document.getElementById('vignette').style.display = 'block';
+    document.getElementById('death-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    
+    health = 200;
+    stamina = 100;
+    isDead = false;
+    flashlightOn = false;
+    
+    if (isHost) {
+        daughterFound = false;
+        daughterRescued = false;
+        cluesFound = 0;
+        noiseLevel = 0;
+        entities = [];
+        spawnTimer = 0;
+    }
+    
+    otherPlayers = {};
+    initScene();
+    gameRunning = true;
+    
+    renderer.domElement.requestPointerLock();
+    
+    showMessage(isMultiplayer ? 'Ni kliver in i skogen tillsammans... Håll er tysta!' : 'Du kliver in i skogen... Var tyst...');
+}
+
+function initScene() {
+    if (scene) {
+        while(scene.children.length > 0) scene.remove(scene.children[0]);
+    }
+    
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0f0a);
+    scene.fog = new THREE.FogExp2(0x050a05, 0.0005);
+    
+    camera = new THREE.PerspectiveCamera(85, window.innerWidth / window.innerHeight, 0.1, 200);
+    
+    if (renderer && renderer.domElement) {
+        document.body.removeChild(renderer.domElement);
+    }
+    
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ReinhardToneMapping;
+    renderer.toneMappingExposure = 0.4;
+    document.body.appendChild(renderer.domElement);
+    
+    scene.add(new THREE.AmbientLight(0x0a1a0a, 0.3));
+    
+    const moon = new THREE.DirectionalLight(0x223322, 0.5);
+    moon.position.set(30, 50, 20);
+    moon.castShadow = true;
+    scene.add(moon);
+    
+    const fl = new THREE.SpotLight(0xddddbb, 0, 20, Math.PI/8, 0.7, 3);
+    fl.name = 'flashlight';
+    fl.castShadow = true;
+    scene.add(fl);
+    
+    const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 200),
+        new THREE.MeshStandardMaterial({ color: 0x1a2a1a, roughness: 0.95 })
+    );
+    ground.rotation.x = -Math.PI/2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    
+    if (isHost) {
+        for (let i = 0; i < 60; i++) {
+            const x = (Math.random() - 0.5) * 140;
+            const z = (Math.random() - 0.5) * 140;
+            if (Math.abs(x) < 6 && Math.abs(z) < 6) continue;
+            makeTree(x, z);
+        }
+        
+        for (let i = 0; i < 30; i++) {
+            const x = (Math.random() - 0.5) * 120;
+            const z = (Math.random() - 0.5) * 120;
+            if (Math.abs(x) < 5 && Math.abs(z) < 5) continue;
+            makeBush(x, z);
+        }
+        
+        makeClue(30, 20, 'En hårsnodd... Hon var här.');
+        makeClue(-25, 30, 'Små fotspår i leran.');
+        makeClue(35, -25, 'En sönderriven jacka.');
+        makeClue(-30, -20, 'Hennes dagbok: "Pappa kommer hitta mig."');
+        makeClue(0, 40, 'En blodig trasa... Hon lever.');
+        
+        makeDaughter(-40, -40);
+        
+        spawnEntity(25, 25);
+        spawnEntity(-20, 20);
+    }
+    
+    player = new THREE.Group();
+    const startX = isMultiplayer ? (Math.random() * 10 - 5) : 5;
+    const startZ = isMultiplayer ? (Math.random() * 10 - 5) : 5;
+    player.position.set(startX, 1.6, startZ);
+    scene.add(player);
+    player.add(camera);
+    camera.position.set(0, 0, 0);
+    
+    clock = new THREE.Clock();
+}
+
+// ==================== SKAPA OBJEKT ====================
+function makeTree(x, z) {
+    const tree = new THREE.Group();
+    const h = 5 + Math.random() * 8;
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.35, h, 6),
+        new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.9 })
+    );
+    trunk.position.y = h/2;
+    trunk.castShadow = true;
+    tree.add(trunk);
+    
+    for (let i = 0; i < 4; i++) {
+        const crown = new THREE.Mesh(
+            new THREE.ConeGeometry(1.5 - i*0.3, 2, 8),
+            new THREE.MeshStandardMaterial({ color: 0x0a2a0a, roughness: 0.8 })
+        );
+        crown.position.y = h - 1 + i*1.3;
+        crown.castShadow = true;
+        tree.add(crown);
+    }
+    tree.position.set(x, 0, z);
+    scene.add(tree);
+}
+
+function makeBush(x, z) {
+    const bush = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1a3a1a, roughness: 0.9 });
+    for (let i = 0; i < 3; i++) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.4 + Math.random()*0.4, 5, 3), mat);
+        ball.position.set((Math.random()-0.5)*0.6, 0.3, (Math.random()-0.5)*0.6);
+        bush.add(ball);
+    }
+    bush.position.set(x, 0, z);
+    scene.add(bush);
+}
+
+function makeClue(x, z, msg) {
+    const clue = new THREE.Group();
+    const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3),
+        new THREE.MeshBasicMaterial({ color: 0x4a6a4a, transparent: true, opacity: 0.5 })
+    );
+    glow.position.y = 0.5;
+    clue.add(glow);
+    clue.position.set(x, 0, z);
+    clue.userData = { message: msg, collected: false };
+    clue.name = 'clue';
+    scene.add(clue);
+}
+
+function makeDaughter(x, z) {
+    daughterEntity = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.16, 1, 6),
+        new THREE.MeshStandardMaterial({ color: 0x6688aa, emissive: 0x111111, emissiveIntensity: 0.3 })
+    );
+    body.position.y = 0.5;
+    daughterEntity.add(body);
+    
+    const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13),
+        new THREE.MeshStandardMaterial({ color: 0xffddbb, emissive: 0x110000, emissiveIntensity: 0.2 })
+    );
+    head.position.y = 1.15;
+    daughterEntity.add(head);
+    
+    daughterEntity.position.set(x, 0, z);
+    daughterEntity.name = 'daughter';
+    daughterEntity.visible = false;
+    scene.add(daughterEntity);
+}
+
+function spawnEntity(x, z) {
+    if (entities.length >= 8) return;
+    
+    const ent = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 });
+    
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 5, 3), mat);
+    body.position.y = 1;
+    body.scale.set(1, 1.3, 0.8);
+    ent.add(body);
+    
+    for (let i = 0; i < 4; i++) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.2, 4), mat);
+        const a = (i/4)*Math.PI*2;
+        leg.position.set(Math.cos(a)*0.5, 0.3, Math.sin(a)*0.5);
+        leg.rotation.z = (Math.random()-0.5)*1.5;
+        ent.add(leg);
+    }
+    
+    for (let i = 0; i < 2; i++) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0x334433 }));
+        eye.position.set(i===0?-0.08:0.08, 1.75, -0.15);
+        ent.add(eye);
+    }
+    
+    ent.position.set(x, 0, z);
+    ent.userData = { speed: 0.2 + Math.random()*0.4, alerted: false, alertLevel: 0, patrolX: x, patrolZ: z, patrolAngle: Math.random()*Math.PI*2 };
+    ent.name = 'entity';
+    scene.add(ent);
+    entities.push(ent);
+}
+
+// ==================== SPELLOOP ====================
+function gameLoop() {
+    requestAnimationFrame(gameLoop);
+    if (!gameRunning) return;
+    
+    const delta = Math.min(clock.getDelta(), 0.1);
+    
+    if (!isDead && player) {
+        updateMovement(delta);
+        updateNoise(delta);
+        
+        if (isHost) {
+            updateEntities(delta);
+            updateClues();
+            updateDaughter();
+            spawnTimer += delta;
+            if (spawnTimer > 25 && entities.length < 8) {
+                spawnTimer = 0;
+                const a = Math.random()*Math.PI*2;
+                spawnEntity(player.position.x + Math.cos(a)*(35+Math.random()*20), player.position.z + Math.sin(a)*(35+Math.random()*20));
+            }
+            checkWin();
+            broadcastGameState();
+        }
+        
+        updateFlashlight();
+        
+        if (isMultiplayer && Math.random() < 0.1) broadcastMyPosition();
+    }
+    
+    updateUI();
+    renderer.render(scene, camera);
+}
+
+// ==================== RÖRELSE ====================
+function updateMovement(delta) {
+    const isSprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && stamina > 0;
+    const isSneaking = keys['ControlLeft'] || keys['ControlRight'];
+    
+    let speed = isSneaking ? 1.5 : (isSprinting ? 7 : 3);
+    const moveSpeed = speed * delta;
+    
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    dir.y = 0;
+    dir.normalize();
+    
+    const right = new THREE.Vector3();
+    right.crossVectors(new THREE.Vector3(0,1,0), dir).normalize();
+    
+    let moved = false;
+    if (keys['KeyW']) { player.position.addScaledVector(dir, moveSpeed); moved = true; }
+    if (keys['KeyS']) { player.position.addScaledVector(dir, -moveSpeed); moved = true; }
+    if (keys['KeyA']) { player.position.addScaledVector(right, moveSpeed); moved = true; }
+    if (keys['KeyD']) { player.position.addScaledVector(right, -moveSpeed); moved = true; }
+    
+    if (moved && isSprinting) stamina = Math.max(0, stamina - 20*delta);
+    else stamina = Math.min(100, stamina + 10*delta);
+    
+    if (moved) {
+        if (isSprinting) noiseLevel = Math.min(100, noiseLevel + 35*delta);
+        else if (!isSneaking) noiseLevel = Math.min(100, noiseLevel + 8*delta);
+    }
+    
+    player.position.y = 1.6;
+    player.position.x = Math.max(-65, Math.min(65, player.position.x));
+    player.position.z = Math.max(-65, Math.min(65, player.position.z));
+}
+
+function updateNoise(delta) {
+    noiseLevel = Math.max(0, noiseLevel - 15*delta);
+    if (flashlightOn) noiseLevel = Math.min(100, noiseLevel + 1*delta);
+}
+
+function updateEntities(delta) {
+    let allPositions = [player.position];
+    for (let id in otherPlayers) {
+        if (otherPlayers[id].mesh) allPositions.push(otherPlayers[id].mesh.position);
+    }
+    
+    for (let ent of entities) {
+        let closestDist = Infinity;
+        let closestPos = player.position;
+        for (let pos of allPositions) {
+            const d = ent.position.distanceTo(pos);
+            if (d < closestDist) { closestDist = d; closestPos = pos; }
+        }
+        
+        if (noiseLevel > 25 && closestDist < 25) {
+            ent.userData.alerted = true;
+            ent.userData.alertLevel = noiseLevel;
+        }
+        
+        if (ent.userData.alerted) {
+            const dir = new THREE.Vector3();
+            dir.subVectors(closestPos, ent.position);
+            dir.y = 0;
+            dir.normalize();
+            ent.position.addScaledVector(dir, Math.min(ent.userData.speed*(ent.userData.alertLevel/50)*delta*10, 0.5));
+            ent.userData.alertLevel = Math.max(0, ent.userData.alertLevel - 5*delta);
+            if (ent.userData.alertLevel <= 0) ent.userData.alerted = false;
+        } else {
+            ent.userData.patrolAngle += delta*0.3;
+            const tx = ent.userData.patrolX + Math.cos(ent.userData.patrolAngle)*5;
+            const tz = ent.userData.patrolZ + Math.sin(ent.userData.patrolAngle)*5;
+            const d = new THREE.Vector3(tx-ent.position.x, 0, tz-ent.position.z);
+            if (d.length() > 0.1) { d.normalize(); ent.position.addScaledVector(d, ent.userData.speed*0.3*delta); }
+        }
+        ent.position.y = 0;
+        if (closestDist < 15) ent.lookAt(new THREE.Vector3(closestPos.x, 0.8, closestPos.z));
+        if (closestDist < 1.5) health -= 8*delta;
+    }
+}
+
+function updateClues() {
+    const clues = scene.children.filter(c => c.name === 'clue');
+    for (let clue of clues) {
+        if (clue.userData.collected) continue;
+        if (player.position.distanceTo(clue.position) < 2.5 && keys['KeyE']) {
+            clue.userData.collected = true;
+            cluesFound++;
+            showMessage(clue.userData.message);
+            clue.visible = false;
+            keys['KeyE'] = false;
+            
+            if (isMultiplayer && isHost) {
+                for (let connId in connections) {
+                    if (connections[connId].open) connections[connId].send({ type: 'clueCollected', cluesFound: cluesFound });
+                }
+            }
+            
+            if (cluesFound >= 5 && !daughterFound && daughterEntity) {
+                daughterEntity.visible = true;
+                daughterFound = true;
+                showMessage('Alla ledtrådar hittade! Flickan är där borta!');
+            }
+        }
+    }
+}
+
+function updateDaughter() {
+    if (!daughterEntity || !daughterFound || daughterRescued) return;
+    const dist = player.position.distanceTo(daughterEntity.position);
+    daughterEntity.lookAt(new THREE.Vector3(player.position.x, 0.8, player.position.z));
+    
+    if (dist < 2.5 && keys['KeyE']) {
+        daughterRescued = true;
+        scene.remove(daughterEntity);
+        for (let e of entities) scene.remove(e);
+        entities = [];
+        showMessage('DU RÄDDADE HENNE! Gå tillbaka till starten!');
+        
+        if (isMultiplayer && isHost) {
+            for (let connId in connections) {
+                if (connections[connId].open) connections[connId].send({ type: 'daughterRescued' });
+            }
+        }
+    }
+}
+
+function checkWin() {
+    if (daughterRescued && player.position.distanceTo(new THREE.Vector3(5,0,5)) < 5) {
+        gameRunning = false;
+        document.exitPointerLock();
+        document.getElementById('win-screen').style.display = 'flex';
+    }
+}
+
+function updateFlashlight() {
+    const fl = scene.getObjectByName('flashlight');
+    if (!fl) return;
+    fl.intensity = flashlightOn ? 2.5 : 0;
+    const pos = new THREE.Vector3();
+    camera.getWorldPosition(pos);
+    fl.position.copy(pos);
+    const d = new THREE.Vector3();
+    camera.getWorldDirection(d);
+    fl.target.position.copy(pos.clone().add(d.multiplyScalar(10)));
+}
+
+function updateUI() {
+    document.getElementById('health-fill').style.width = Math.max(0, (health/200)*100) + '%';
+    document.getElementById('stamina-fill').style.width = Math.max(0, stamina) + '%';
+    
+    const np = Math.min(100, noiseLevel);
+    document.getElementById('noise-fill').style.width = np + '%';
+    const warn = document.getElementById('noise-warn');
+    if (np > 60) { warn.textContent = 'DE HÖR DIG!'; warn.style.color = '#aa4444'; }
+    else if (np > 30) { warn.textContent = 'Var försiktig...'; warn.style.color = '#aaaa44'; }
+    else { warn.textContent = 'Tyst...'; warn.style.color = '#4a6a4a'; }
+    
+    const obj = document.getElementById('objective');
+    if (daughterRescued) obj.textContent = 'MÅL: GÅ TILLBAKA TILL STARTEN!';
+    else if (daughterFound) obj.textContent = 'MÅL: RÄDDA HENNE (Tryck E)';
+    else obj.textContent = 'MÅL: HITTA LEDTRÅDAR (' + cluesFound + '/5)';
+    
+    let list = 'SPELARE:\n🟢 Du (' + Math.floor(health) + ' HP)';
+    for (let id in otherPlayers) {
+        list += '\n🟢 Spelare (' + Math.floor(otherPlayers[id].health || 0) + ' HP)';
+    }
+    document.getElementById('players-list').textContent = list;
+}
+
+function showMessage(txt) {
+    const m = document.getElementById('message-box');
+    m.textContent = txt;
+    m.style.opacity = '1';
+    clearTimeout(m._t);
+    m._t = setTimeout(() => { m.style.opacity = '0'; }, 4000);
+}
+
+function die() {
+    if (isDead) return;
+    isDead = true;
+    if (isMultiplayer && isHost) {
+        for (let connId in connections) {
+            if (connections[connId].open) connections[connId].send({ type: 'playerDied', id: myPlayerId });
+        }
+    }
+    document.getElementById('death-screen').style.display = 'flex';
+    document.exitPointerLock();
+}
+
+function respawn() {
+    health = 200;
+    stamina = 100;
+    isDead = false;
+    flashlightOn = false;
+    noiseLevel = 0;
+    player.position.set(Math.random()*10-5, 1.6, Math.random()*10-5);
+    document.getElementById('death-screen').style.display = 'none';
+    renderer.domElement.requestPointerLock();
+}
+
+// ==================== INPUT ====================
+document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'KeyF') flashlightOn = !flashlightOn;
+    if (e.code === 'KeyV') { showMessage('*viskning*'); noiseLevel = Math.min(100, noiseLevel + 15); }
+    if (e.code === 'KeyT' && isMultiplayer) {
+        const msg = prompt('Meddelande till teamet:');
+        if (msg) {
+            const data = { type: 'chatMessage', sender: myPlayerId.substr(0,6), message: msg };
+            if (isHost) {
+                for (let connId in connections) {
+                    if (connections[connId].open) connections[connId].send(data);
+                }
+            } else if (connections['host'] && connections['host'].open) {
+                connections['host'].send(data);
+            }
+            showMessage('[Du]: ' + msg);
+        }
+    }
+});
+
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.addEventListener('mousemove', e => {
+    if (document.pointerLockElement && player && !isDead) {
+        player.rotation.y -= e.movementX * 0.0025;
+        camera.rotation.x -= e.movementY * 0.0025;
+        camera.rotation.x = Math.max(-Math.PI/2.3, Math.min(Math.PI/2.3, camera.rotation.x));
+    }
+});
+
+window.addEventListener('resize', () => {
+    if (camera && renderer) {
+        camera.aspect = window.innerWidth/window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+});
+
+// STARTA
+gameRunning = false;
+requestAnimationFrame(gameLoop);
+console.log('✅ REDO! Dela spelet med dina vänner!');
+console.log('📋 Klicka HOSTA SPEL för att skapa ett rum');
+console.log('📋 Andra klickar ANSLUT och skriver in rumskoden');
+</script>
+</body>
+</html>
